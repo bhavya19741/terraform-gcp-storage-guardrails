@@ -17,6 +17,6 @@ terraform validate
 terraform test
 ```
 
-The first run checks access, destruction and version lifecycle settings. The second expects an invalid name to fail. To reproduce a regression locally, change uniform access to false and rerun the tests.
+The first run checks access, destruction and version lifecycle settings. Negative cases reject an invalid bucket name, a numeric project number and a project ID ending in a hyphen. Supply a standard project ID. Legacy domain-scoped IDs are outside this module’s scope. To reproduce a regression locally, change uniform access to false and rerun the tests.
 
 CI has no deploy step. Applying this module to a real project can incur charges. The tests do not check global name availability, organization policy or effective permissions.

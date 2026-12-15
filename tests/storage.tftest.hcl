@@ -32,3 +32,19 @@ run "reject_invalid_name" {
   }
   expect_failures = [var.bucket_name]
 }
+
+run "reject_project_number" {
+  command = plan
+  variables {
+    project_id = "123456789012"
+  }
+  expect_failures = [var.project_id]
+}
+
+run "reject_trailing_hyphen" {
+  command = plan
+  variables {
+    project_id = "example-"
+  }
+  expect_failures = [var.project_id]
+}

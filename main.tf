@@ -10,6 +10,10 @@ terraform {
 
 variable "project_id" {
   type = string
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.project_id))
+    error_message = "Provide a standard 6–30 character project ID, starting with a letter and ending with a letter or digit."
+  }
 }
 
 variable "bucket_name" {
