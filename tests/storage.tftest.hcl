@@ -20,7 +20,7 @@ run "private_evidence" {
   }
 
   assert {
-    condition     = one(google_storage_bucket.evidence.lifecycle_rule).condition[0].days_since_noncurrent_time == 30
+    condition     = one(one(google_storage_bucket.evidence.lifecycle_rule).condition).days_since_noncurrent_time == 30
     error_message = "Only expire versions after 30 days as noncurrent."
   }
 }
