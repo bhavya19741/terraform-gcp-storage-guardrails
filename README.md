@@ -1,2 +1,22 @@
-# terraform-gcp-storage-guardrails
-Google Cloud Storage bucket module with public access prevention, uniform access and mocked Terraform plan tests.
+# Private evidence storage on Google Cloud
+
+This Terraform module models a bucket for investigation exports. It takes a project ID, a globally unique bucket name and a location. It creates no IAM grants.
+
+Uniform bucket access disables per-object ACLs. Public access prevention limits anonymous sharing. Review project-level grants separately because authorized users may still have broad access.
+
+Versioning helps recover overwritten evidence. A lifecycle rule targets versions after 30 days as noncurrent. This is a cost-control example, not immutable retention. Review legal holds and retention requirements before using it for real evidence.
+
+## Test without a cloud account
+
+Use Terraform 1.11.4 from the repository root. Initialization downloads the provider schema. Both test runs use a mocked Google provider and plan only.
+
+```sh
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate
+terraform test
+```
+
+The first run checks access, destruction and version lifecycle settings. The second expects an invalid name to fail. To reproduce a regression locally, change uniform access to false and rerun the tests.
+
+CI has no deploy step. Applying this module to a real project can incur charges. The tests do not check global name availability, organization policy or effective permissions.
