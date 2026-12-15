@@ -1,0 +1,47 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+from review_plan import review
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads(Path("examples/change.json").read_text())
+        self.change = self.plan["resource_changes"][0]["change"]
+        self.change["after"]["public_access_prevention"] = "enforced"
+
+    def test_safe_update(self):
+        self.assertEqual(review(self.plan), (1, []))
+
+    def test_unknown_cannot_pass(self):
+        self.change["after_unknown"] = {"force_destroy": True}
+        self.assertIn("force_destroy", review(self.plan)[1][0])
+
+    def test_each_control_required(self):
+        for key in list(self.change["after"]):
+            value = self.change["after"].pop(key)
+            self.assertIn(key, review(self.plan)[1][0])
+            self.change["after"][key] = value
+
+    def test_replacements_and_deletion(self):
+        for actions in [["delete"], ["delete", "create"], ["create", "delete"], ["forget"]]:
+            self.change["actions"] = actions
+            self.assertEqual(len(review(self.plan)[1]), 1)
+
+    def test_incomplete_or_unrelated(self):
+        for patch in [{"complete": False}, {"errored": True}, {"resource_changes": []},
+                      {"format_version": "2.0"}]:
+            with self.assertRaises(ValueError):
+                review(self.plan | patch)
+
+    def test_cli_exit_codes_and_redaction(self):
+        self.change["after"]["name"] = "sensitive-name"
+        for value, expected in [(json.dumps(self.plan), 0), (Path("examples/change.json").read_text(), 1),
+                                ("sensitive-name", 2)]:
+            run = subprocess.run([sys.executable, "review_plan.py"], input=value,
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, expected)
+            self.assertNotIn("sensitive-name", run.stdout + run.stderr)

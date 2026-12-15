@@ -1,0 +1,17 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "change": {
+        "actions": ["update"],
+        "after": {
+          "public_access_prevention": "inherited",
+          "uniform_bucket_level_access": true,
+          "force_destroy": false
+        }
+      }
+    }
+  ]
+}

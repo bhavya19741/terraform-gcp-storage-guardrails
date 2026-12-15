@@ -1,0 +1,61 @@
+"""Review bucket changes in Terraform plan JSON without printing the plan."""
+
+import json
+import re
+import sys
+
+
+def review(plan):
+    if not isinstance(plan, dict) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
+        raise ValueError("Unsupported plan")
+    changes = plan.get("resource_changes")
+    if not isinstance(changes, list) or plan.get("errored") or plan.get("complete") is False:
+        raise ValueError("Incomplete plan")
+
+    buckets = 0
+    issues = []
+    controls = {
+        "public_access_prevention": "enforced",
+        "uniform_bucket_level_access": True,
+        "force_destroy": False,
+    }
+    for entry in changes:
+        if not isinstance(entry, dict) or not isinstance(entry.get("type"), str):
+            raise ValueError("Invalid resource change")
+        if entry["type"] != "google_storage_bucket" or entry.get("mode") != "managed":
+            continue
+        buckets += 1
+        change = entry["change"]
+        actions = change["actions"]
+        if actions in (["delete"], ["delete", "create"], ["create", "delete"], ["forget"]):
+            issues.append(f"Bucket {buckets}: destructive change or removal from management")
+            continue
+        if actions not in (["no-op"], ["create"], ["update"]):
+            raise ValueError("Unknown change")
+        after = change["after"]
+        unknown = change.get("after_unknown", {})
+        if not isinstance(after, dict) or not isinstance(unknown, dict):
+            raise ValueError("Invalid attributes")
+        for key, expected in controls.items():
+            value = after.get(key)
+            if unknown.get(key) or type(value) is not type(expected) or value != expected:
+                issues.append(f"Bucket {buckets}: review {key}")
+    if not buckets:
+        raise ValueError("No managed buckets")
+    return buckets, issues
+
+
+def main():
+    try:
+        count, findings = review(json.load(sys.stdin))
+    except (ValueError, TypeError, KeyError, OSError):
+        print("Cannot verify plan. Supply complete Terraform 1.x JSON with managed buckets.", file=sys.stderr)
+        return 2
+    print(f"Buckets checked: {count}. Issues: {len(findings)}.")
+    for finding in findings:
+        print(finding)
+    return int(bool(findings))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

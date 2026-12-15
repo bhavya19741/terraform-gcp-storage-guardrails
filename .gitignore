@@ -5,3 +5,5 @@
 *.pem
 *.json
 crash.log
+!examples/change.json
+__pycache__/

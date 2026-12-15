@@ -8,7 +8,7 @@ Versioning helps recover overwritten evidence. A lifecycle rule targets versions
 
 ## Test without a cloud account
 
-Use Terraform 1.11.4 from the repository root. Initialization downloads the provider schema. Both test runs use a mocked Google provider and plan only.
+Use Terraform 1.11.4 from the repository root. Initialization downloads the provider schema. All Terraform test runs use a mocked Google provider and plan only.
 
 ```sh
 terraform fmt -check -recursive
@@ -20,3 +20,17 @@ terraform test
 The first run checks access, destruction and version lifecycle settings. Negative cases reject an invalid bucket name, a numeric project number and a project ID ending in a hyphen. Supply a standard project ID. Legacy domain-scoped IDs are outside this module’s scope. To reproduce a regression locally, change uniform access to false and rerun the tests.
 
 CI has no deploy step. Applying this module to a real project can incur charges. The tests do not check global name availability, organization policy or effective permissions.
+
+## Review a saved plan offline
+
+Run `python3 review_plan.py < examples/change.json` from a POSIX shell. This synthetic update changes public access prevention to inherited. The reviewer flags one policy deviation and exits 1. Inherited settings may still block public access upstream.
+
+For an existing local plan, pipe `terraform show -json saved.tfplan | python3 review_plan.py`. Keep plan data private. The reviewer prints bucket ordinals and control names only. Run `python3 -m unittest discover -v` to reproduce the checks.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Managed buckets passed all three checks |
+| 1 | Review deletion, replacement, removal from management or a missing, unknown or unsafe control |
+| 2 | Cannot verify the plan, including plans with no managed buckets |
+
+The checks cover enforced public access prevention, uniform access and disabled force destruction. They do not evaluate effective IAM, version retention or other resource types.
