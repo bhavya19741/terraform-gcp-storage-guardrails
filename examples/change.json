@@ -9,6 +9,7 @@
         "after": {
           "public_access_prevention": "inherited",
           "uniform_bucket_level_access": true,
+          "versioning": [{"enabled": true}],
           "force_destroy": false
         }
       }

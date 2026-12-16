@@ -29,8 +29,8 @@ For an existing local plan, pipe `terraform show -json saved.tfplan | python3 re
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | Managed buckets passed all three checks |
+| 0 | Managed buckets passed all four checks |
 | 1 | Review deletion, replacement, removal from management or a missing, unknown or unsafe control |
 | 2 | Cannot verify the plan, including plans with no managed buckets |
 
-The checks cover enforced public access prevention, uniform access and disabled force destruction. They do not evaluate effective IAM, version retention or other resource types.
+The checks cover enforced public access prevention, uniform access, enabled object versioning and disabled force destruction. They do not evaluate effective IAM, version retention or other resource types.

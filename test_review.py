@@ -13,6 +13,15 @@ class ReviewTests(unittest.TestCase):
         self.change = self.plan["resource_changes"][0]["change"]
         self.change["after"]["public_access_prevention"] = "enforced"
 
+    def test_versioning_must_be_known_and_enabled(self):
+        for value in ([], None, [{"enabled": False}], [{"enabled": 1}]):
+            self.change["after"]["versioning"] = value
+            self.assertIn("versioning", review(self.plan)[1][0])
+
+    def test_nested_unknown(self):
+        self.change["after_unknown"] = {"versioning": [{"enabled": True}]}
+        self.assertIn("versioning", review(self.plan)[1][0])
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 
