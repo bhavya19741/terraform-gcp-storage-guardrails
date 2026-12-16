@@ -6,10 +6,10 @@ import sys
 
 
 def review(plan):
-    if not isinstance(plan, dict) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
+    if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
     changes = plan.get("resource_changes")
-    if not isinstance(changes, list) or plan.get("errored") or plan.get("complete") is False:
+    if not isinstance(changes, list) or plan.get("errored", False) is not False or plan.get("complete", True) is not True:
         raise ValueError("Incomplete plan")
 
     buckets = 0
@@ -22,6 +22,8 @@ def review(plan):
     for entry in changes:
         if not isinstance(entry, dict) or not isinstance(entry.get("type"), str):
             raise ValueError("Invalid resource change")
+        if entry["type"] == "google_storage_bucket" and entry.get("mode") not in ("managed", "data"):
+            raise ValueError("Missing bucket mode")
         if entry["type"] != "google_storage_bucket" or entry.get("mode") != "managed":
             continue
         buckets += 1

@@ -22,6 +22,16 @@ class ReviewTests(unittest.TestCase):
         self.change["after_unknown"] = {"versioning": [{"enabled": True}]}
         self.assertIn("versioning", review(self.plan)[1][0])
 
+    def test_ambiguous_metadata(self):
+        for patch in [{"complete": 0}, {"errored": None}, {"format_version": 1.2}]:
+            with self.assertRaises(ValueError):
+                review(self.plan | patch)
+
+    def test_missing_mode_cannot_hide_another_bucket(self):
+        self.plan["resource_changes"].append({"type": "google_storage_bucket"})
+        with self.assertRaises(ValueError):
+            review(self.plan)
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 
