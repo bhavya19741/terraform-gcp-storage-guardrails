@@ -32,6 +32,15 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             review(self.plan)
 
+    def test_ambiguous_json_cannot_pass(self):
+        raw = json.dumps(self.plan)
+        for bad in [raw.replace('"force_destroy": false', '"force_destroy": true, "force_destroy": false'),
+                    '{"unused": NaN,' + raw[1:]]:
+            run = subprocess.run([sys.executable, "review_plan.py"], input=bad,
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, 2)
+            self.assertEqual(run.stdout, "")
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 

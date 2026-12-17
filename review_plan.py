@@ -53,9 +53,20 @@ def review(plan):
     return buckets, issues
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Ambiguous plan")
+    return result
+
+
+def reject_constant(value):
+    raise ValueError("Nonstandard number")
+
+
 def main():
     try:
-        count, findings = review(json.load(sys.stdin))
+        count, findings = review(json.load(sys.stdin, object_pairs_hook=unique_fields, parse_constant=reject_constant))
     except (ValueError, TypeError, KeyError, OSError):
         print("Cannot verify plan. Supply complete Terraform 1.x JSON with managed buckets.", file=sys.stderr)
         return 2
