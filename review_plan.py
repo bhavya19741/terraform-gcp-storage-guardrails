@@ -22,6 +22,26 @@ def review(plan):
     for entry in changes:
         if not isinstance(entry, dict) or not isinstance(entry.get("type"), str):
             raise ValueError("Invalid resource change")
+        grants = {"google_storage_bucket_iam_member": "member",
+                  "google_storage_bucket_iam_binding": "members"}
+        if entry["type"] in grants and entry.get("mode") == "managed":
+            field = grants[entry["type"]]
+            change = entry["change"]
+            if change["actions"] == ["delete"]:
+                continue
+            after = change["after"]
+            unknown = change.get("after_unknown", {})
+            if not isinstance(after, dict) or not isinstance(unknown, dict):
+                raise ValueError("Invalid IAM grant")
+            value = after.get(field)
+            members = [value] if field == "member" else value
+            if unknown.get(field) or not isinstance(members, list) or not all(
+                isinstance(item, str) and item.strip() for item in members
+            ):
+                issues.append("Review unresolved bucket IAM membership")
+            elif {"allUsers", "allAuthenticatedUsers"}.intersection(members):
+                issues.append("Review broad bucket IAM grant")
+            continue
         if entry["type"] == "google_storage_bucket" and entry.get("mode") not in ("managed", "data"):
             raise ValueError("Missing bucket mode")
         if entry["type"] != "google_storage_bucket" or entry.get("mode") != "managed":

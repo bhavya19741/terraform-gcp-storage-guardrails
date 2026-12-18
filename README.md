@@ -34,3 +34,5 @@ For an existing local plan, pipe `terraform show -json saved.tfplan | python3 re
 | 2 | Cannot verify the plan, including plans with no managed buckets |
 
 The checks cover enforced public access prevention, uniform access, enabled object versioning and disabled force destruction. They do not evaluate effective IAM, version retention or other resource types.
+
+The reviewer also flags broad or unresolved principals in managed bucket IAM member and binding resources across the plan. A grant triggers review even if public access prevention blocks it. Whole-policy documents and inherited grants remain outside scope. Plans still require a managed bucket.

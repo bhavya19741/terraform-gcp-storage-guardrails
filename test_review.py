@@ -41,6 +41,17 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(run.returncode, 2)
             self.assertEqual(run.stdout, "")
 
+    def test_bucket_grants(self):
+        for field, value, count in [("member", "allUsers", 1),
+                                    ("members", ["allAuthenticatedUsers"], 1),
+                                    ("member", "user:test@example.org", 0),
+                                    ("members", None, 1)]:
+            kind = "member" if field == "member" else "binding"
+            grant = {"mode": "managed", "type": "google_storage_bucket_iam_" + kind,
+                     "change": {"actions": ["create"], "after": {field: value}}}
+            plan = self.plan | {"resource_changes": self.plan["resource_changes"] + [grant]}
+            self.assertEqual(len(review(plan)[1]), count)
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 
