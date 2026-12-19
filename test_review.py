@@ -52,6 +52,21 @@ class ReviewTests(unittest.TestCase):
             plan = self.plan | {"resource_changes": self.plan["resource_changes"] + [grant]}
             self.assertEqual(len(review(plan)[1]), count)
 
+    def test_binding_metadata(self):
+        change = {"actions": ["update"], "after": {"members": ["user:a@example.org"]},
+                  "after_unknown": {"members": [False]}}
+        grant = {"type": "google_storage_bucket_iam_binding", "change": change}
+        self.plan["resource_changes"].append(grant)
+        with self.assertRaises(ValueError):
+            review(self.plan)
+        grant["mode"] = "managed"
+        self.assertEqual(review(self.plan), (1, []))
+        change["after_unknown"]["members"] = [True]
+        self.assertEqual(len(review(self.plan)[1]), 1)
+        change["actions"] = ["unsupported"]
+        with self.assertRaises(ValueError):
+            review(self.plan)
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 
