@@ -5,6 +5,21 @@ import re
 import sys
 
 
+def policy_members(raw):
+    if not isinstance(raw, str):
+        raise ValueError("Missing policy")
+    policy = json.loads(raw, object_pairs_hook=unique_fields, parse_constant=reject_constant)
+    if not isinstance(policy, dict) or not isinstance(policy.get("bindings"), list):
+        raise ValueError("Invalid bindings")
+    for binding in policy["bindings"]:
+        if not isinstance(binding, dict) or not isinstance(binding.get("members"), list):
+            raise ValueError("Invalid members")
+        for member in binding["members"]:
+            if not isinstance(member, str) or not member.strip():
+                raise ValueError("Invalid principal")
+            yield member
+
+
 def review(plan):
     if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
@@ -22,7 +37,8 @@ def review(plan):
     for entry in changes:
         if not isinstance(entry, dict) or not isinstance(entry.get("type"), str):
             raise ValueError("Invalid resource change")
-        grants = {"google_storage_bucket_iam_member": "member",
+        grants = {"google_storage_bucket_iam_policy": "policy_data",
+                  "google_storage_bucket_iam_member": "member",
                   "google_storage_bucket_iam_binding": "members"}
         if entry["type"] in grants and entry.get("mode") not in ("managed", "data"):
             raise ValueError("Missing IAM mode")
@@ -39,6 +55,12 @@ def review(plan):
             if not isinstance(after, dict) or not isinstance(unknown, dict):
                 raise ValueError("Invalid IAM grant")
             value = after.get(field)
+            if field == "policy_data":
+                if unknown.get(field):
+                    issues.append("Review unresolved bucket IAM policy")
+                elif {"allUsers", "allAuthenticatedUsers"}.intersection(policy_members(value)):
+                    issues.append("Review broad bucket IAM grant")
+                continue
             members = [value] if field == "member" else value
             if (unknown.get(field) not in (None, False, []) and
                     not (isinstance(unknown[field], list) and all(v is False for v in unknown[field]))):

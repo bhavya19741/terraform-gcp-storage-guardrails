@@ -35,4 +35,4 @@ For an existing local plan, pipe `terraform show -json saved.tfplan | python3 re
 
 The checks cover enforced public access prevention, uniform access, enabled object versioning and disabled force destruction. They do not evaluate effective IAM, version retention or other resource types.
 
-The reviewer also flags broad or unresolved principals in managed bucket IAM member and binding resources across the plan. A grant triggers review even if public access prevention blocks it. Whole-policy documents and inherited grants remain outside scope. Plans still require a managed bucket.
+The reviewer also flags broad or unresolved principals in managed bucket IAM member, binding and whole-policy resources across the plan. A grant triggers review even if public access prevention blocks it. Embedded policy JSON is parsed locally. Inherited grants and the effect of conditions remain outside scope. Plans still require a managed bucket.

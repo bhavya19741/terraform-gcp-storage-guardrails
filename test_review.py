@@ -67,6 +67,20 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             review(self.plan)
 
+    def test_embedded_policy(self):
+        after = {}
+        change = {"actions": ["update"], "after": after}
+        self.plan["resource_changes"].append({
+            "type": "google_storage_bucket_iam_policy", "mode": "managed", "change": change})
+        for member, count in [("allUsers", 1), ("allAuthenticatedUsers", 1), ("user:a@example.org", 0)]:
+            after["policy_data"] = json.dumps({"bindings": [{"members": [member]}]})
+            self.assertEqual(len(review(self.plan)[1]), count)
+        after["policy_data"] = '{"bindings":[],"bindings":[]}'
+        with self.assertRaises(ValueError):
+            review(self.plan)
+        change["after_unknown"] = {"policy_data": True}
+        self.assertEqual(len(review(self.plan)[1]), 1)
+
     def test_safe_update(self):
         self.assertEqual(review(self.plan), (1, []))
 
