@@ -113,3 +113,9 @@ class ReviewTests(unittest.TestCase):
                                  text=True, capture_output=True)
             self.assertEqual(run.returncode, expected)
             self.assertNotIn("sensitive-name", run.stdout + run.stderr)
+
+    def test_deferred_resources(self):
+        self.assertEqual(review(self.plan | {"deferred_changes": []})[1], [])
+        for deferred in (None, {}, [{"reason": "instance_count_unknown"}]):
+            with self.assertRaises(ValueError):
+                review(self.plan | {"deferred_changes": deferred})

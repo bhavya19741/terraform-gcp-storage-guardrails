@@ -23,6 +23,8 @@ def policy_members(raw):
 def review(plan):
     if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
+    if plan.get("deferred_changes", []) != []:
+        raise ValueError("Deferred changes prevent complete review")
     changes = plan.get("resource_changes")
     if not isinstance(changes, list) or plan.get("errored", False) is not False or plan.get("complete", True) is not True:
         raise ValueError("Incomplete plan")
