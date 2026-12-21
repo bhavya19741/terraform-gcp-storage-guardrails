@@ -119,3 +119,10 @@ class ReviewTests(unittest.TestCase):
         for deferred in (None, {}, [{"reason": "instance_count_unknown"}]):
             with self.assertRaises(ValueError):
                 review(self.plan | {"deferred_changes": deferred})
+
+    def test_false_like_unknown_markers(self):
+        for marker in (0, "", None, []):
+            self.change["after_unknown"] = {"force_destroy": marker}
+            self.assertIn("force_destroy", review(self.plan)[1][0])
+        self.change["after_unknown"] = {"versioning": [{"enabled": 0}]}
+        self.assertIn("versioning", review(self.plan)[1][0])

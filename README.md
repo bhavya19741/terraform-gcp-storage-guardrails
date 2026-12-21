@@ -38,3 +38,5 @@ The checks cover enforced public access prevention, uniform access, enabled obje
 The reviewer also flags broad or unresolved principals in managed bucket IAM member, binding and whole-policy resources across the plan. A grant triggers review even if public access prevention blocks it. Embedded policy JSON is parsed locally. Inherited grants and the effect of conditions remain outside scope. Plans still require a managed bucket.
 
 Plans with deferred changes exit 2 because the resource list may omit planned operations. Review a complete plan before relying on the result.
+
+For scalar bucket controls, an explicit unknown marker must be JSON `false` to count as known. Numeric zero and null trigger review.

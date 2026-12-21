@@ -92,13 +92,15 @@ def review(plan):
             raise ValueError("Invalid attributes")
         versions = after.get("versioning")
         pending = unknown.get("versioning", False)
-        known = pending is False or pending == [{}] or pending == [{"enabled": False}]
+        known = pending is False or pending == [{}] or (isinstance(pending, list) and len(pending) == 1
+                and isinstance(pending[0], dict) and set(pending[0]) == {"enabled"}
+                and pending[0]["enabled"] is False)
         if not (known and isinstance(versions, list) and len(versions) == 1
                 and isinstance(versions[0], dict) and versions[0].get("enabled") is True):
             issues.append(f"Bucket {buckets}: review versioning")
         for key, expected in controls.items():
             value = after.get(key)
-            if unknown.get(key) or type(value) is not type(expected) or value != expected:
+            if unknown.get(key, False) is not False or type(value) is not type(expected) or value != expected:
                 issues.append(f"Bucket {buckets}: review {key}")
     if not buckets:
         raise ValueError("No managed buckets")
