@@ -15,7 +15,7 @@ def policy_members(raw):
         if not isinstance(binding, dict) or not isinstance(binding.get("members"), list):
             raise ValueError("Invalid members")
         for member in binding["members"]:
-            if not isinstance(member, str) or not member.strip():
+            if not isinstance(member, str) or not member.strip() or member != member.strip():
                 raise ValueError("Invalid principal")
             yield member
 
@@ -68,7 +68,7 @@ def review(plan):
                     not (isinstance(unknown[field], list) and all(v is False for v in unknown[field]))):
                 issues.append("Review unresolved bucket IAM membership")
             elif not isinstance(members, list) or not members or not all(
-                isinstance(item, str) and item.strip() for item in members
+                isinstance(item, str) and item.strip() and item == item.strip() for item in members
             ):
                 issues.append("Review unresolved bucket IAM membership")
             elif {"allUsers", "allAuthenticatedUsers"}.intersection(members):

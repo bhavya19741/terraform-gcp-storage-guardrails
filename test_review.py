@@ -126,3 +126,14 @@ class ReviewTests(unittest.TestCase):
             self.assertIn("force_destroy", review(self.plan)[1][0])
         self.change["after_unknown"] = {"versioning": [{"enabled": 0}]}
         self.assertIn("versioning", review(self.plan)[1][0])
+
+    def test_padded_public_grants(self):
+        entry = {"mode": "managed", "type": "google_storage_bucket_iam_member",
+                 "change": {"actions": ["create"], "after": {"member": " allUsers"}}}
+        self.plan["resource_changes"].append(entry)
+        self.assertTrue(review(self.plan)[1])
+        entry["type"] = "google_storage_bucket_iam_policy"
+        policy = {"bindings": [{"members": ["allAuthenticatedUsers "]}]}
+        entry["change"]["after"] = {"policy_data": json.dumps(policy)}
+        with self.assertRaises(ValueError):
+            review(self.plan)
