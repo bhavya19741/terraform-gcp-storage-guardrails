@@ -42,3 +42,5 @@ Plans with deferred changes exit 2 because the resource list may omit planned op
 For scalar bucket controls, an explicit unknown marker must be JSON `false` to count as known. Numeric zero and null trigger review.
 
 Whitespace around a principal triggers review in a member or binding resource. In embedded policy JSON it invalidates the policy. Check the exported values before relying on a clean result.
+
+An IAM membership list marked element by element needs one explicit false flag per known principal. Mismatched lengths trigger review.

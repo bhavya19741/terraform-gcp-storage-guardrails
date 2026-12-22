@@ -58,14 +58,17 @@ def review(plan):
                 raise ValueError("Invalid IAM grant")
             value = after.get(field)
             if field == "policy_data":
-                if unknown.get(field):
+                if unknown.get(field, False) is not False:
                     issues.append("Review unresolved bucket IAM policy")
                 elif {"allUsers", "allAuthenticatedUsers"}.intersection(policy_members(value)):
                     issues.append("Review broad bucket IAM grant")
                 continue
             members = [value] if field == "member" else value
-            if (unknown.get(field) not in (None, False, []) and
-                    not (isinstance(unknown[field], list) and all(v is False for v in unknown[field]))):
+            marker = unknown.get(field, False)
+            known_list = (field == "members" and isinstance(marker, list)
+                          and isinstance(members, list) and len(marker) == len(members)
+                          and all(flag is False for flag in marker))
+            if marker is not False and not known_list:
                 issues.append("Review unresolved bucket IAM membership")
             elif not isinstance(members, list) or not members or not all(
                 isinstance(item, str) and item.strip() and item == item.strip() for item in members

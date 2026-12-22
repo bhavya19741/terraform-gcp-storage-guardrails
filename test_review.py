@@ -137,3 +137,11 @@ class ReviewTests(unittest.TestCase):
         entry["change"]["after"] = {"policy_data": json.dumps(policy)}
         with self.assertRaises(ValueError):
             review(self.plan)
+
+    def test_inconsistent_membership_metadata(self):
+        change = {"actions": ["update"], "after": {"members": ["user:a@example.org"]}}
+        self.plan["resource_changes"].append({
+            "mode": "managed", "type": "google_storage_bucket_iam_binding", "change": change})
+        for marker in (None, 0, [], [False, False], [0]):
+            change["after_unknown"] = {"members": marker}
+            self.assertTrue(review(self.plan)[1])
