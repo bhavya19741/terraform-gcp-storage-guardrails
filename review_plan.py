@@ -103,6 +103,22 @@ def review(plan):
         unknown = change.get("after_unknown", {})
         if not isinstance(after, dict) or not isinstance(unknown, dict):
             raise ValueError("Invalid attributes")
+        rules = after.get("lifecycle_rule", [])
+        pending_rules = unknown.get("lifecycle_rule", False)
+        if rules is None:
+            rules = []
+        if pending_rules:
+            issues.append(f"Bucket {buckets}: verify unresolved lifecycle rules")
+        elif not isinstance(rules, list):
+            raise ValueError("Invalid lifecycle rules")
+        else:
+            for rule in rules:
+                action = rule.get("action") if isinstance(rule, dict) else None
+                if not isinstance(action, list) or len(action) != 1 or not isinstance(action[0], dict):
+                    raise ValueError("Invalid lifecycle action")
+                if action[0].get("type") not in ("SetStorageClass", "AbortIncompleteMultipartUpload"):
+                    issues.append(f"Bucket {buckets}: review object deletion or unknown lifecycle action")
+                    break
         versions = after.get("versioning")
         pending = unknown.get("versioning", False)
         known = pending is False or pending == [{}] or (isinstance(pending, list) and len(pending) == 1

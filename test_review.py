@@ -155,3 +155,10 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(review(self.plan | {"resource_drift": [{"type": "other"}]})[1])
         with self.assertRaises(ValueError):
             review(self.plan | {"resource_drift": None})
+
+    def test_object_deletion_is_separate_from_force_destroy(self):
+        for kind, count in [("Delete", 1), ("SetStorageClass", 0), ("Unknown", 1)]:
+            self.change["after"]["lifecycle_rule"] = [{"action": [{"type": kind}]}]
+            self.assertEqual(len(review(self.plan)[1]), count)
+        self.change["after_unknown"] = {"lifecycle_rule": True}
+        self.assertIn("unresolved lifecycle", review(self.plan)[1][0])

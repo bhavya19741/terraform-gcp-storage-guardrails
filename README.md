@@ -46,3 +46,5 @@ Whitespace around a principal triggers review in a member or binding resource. I
 An IAM membership list marked element by element needs one explicit false flag per known principal. Mismatched lengths trigger review.
 
 The reviewer flags each `resource_drift` entry for a managed bucket or its IAM resources, even when the plan would restore the controls. Compare the actual change with the intended configuration. Drift alone does not prove public exposure.
+
+Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Delete` action may be intentional. Check age and version conditions before approval. Nonempty lifecycle uncertainty metadata also prompts review.
