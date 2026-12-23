@@ -145,3 +145,13 @@ class ReviewTests(unittest.TestCase):
         for marker in (None, 0, [], [False, False], [0]):
             change["after_unknown"] = {"members": marker}
             self.assertTrue(review(self.plan)[1])
+
+    def test_drift_even_when_planned_controls_pass(self):
+        for kind in ("google_storage_bucket", "google_storage_bucket_iam_member"):
+            drift = [{"type": kind, "mode": "managed", "name": "private-name",
+                      "change": {"actions": ["update"]}}]
+            self.assertEqual(review(self.plan | {"resource_drift": drift}),
+                             (1, ["Review out-of-band bucket or IAM change"]))
+        self.assertFalse(review(self.plan | {"resource_drift": [{"type": "other"}]})[1])
+        with self.assertRaises(ValueError):
+            review(self.plan | {"resource_drift": None})

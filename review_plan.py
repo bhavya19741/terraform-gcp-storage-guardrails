@@ -31,6 +31,16 @@ def review(plan):
 
     buckets = 0
     issues = []
+    drift = plan.get("resource_drift", [])
+    if not isinstance(drift, list):
+        raise ValueError("Invalid drift list")
+    watched = {"google_storage_bucket", "google_storage_bucket_iam_binding",
+               "google_storage_bucket_iam_member", "google_storage_bucket_iam_policy"}
+    for item in drift:
+        if not isinstance(item, dict) or not isinstance(item.get("type"), str):
+            raise ValueError("Invalid drift entry")
+        if item["type"] in watched and item.get("mode") != "data":
+            issues.append("Review out-of-band bucket or IAM change")
     controls = {
         "public_access_prevention": "enforced",
         "uniform_bucket_level_access": True,
