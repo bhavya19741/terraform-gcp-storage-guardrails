@@ -179,3 +179,11 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(len(review(self.plan)[1]), count)
         self.change["after"][key] = []
         self.assertIn("soft delete", review(self.plan)[1][0])
+
+    def test_check_status_without_private_messages(self):
+        for status in ("fail", "error", "unknown", "pass"):
+            checks = [{"status": status, "instances": [{"problems": [{"message": "private"}]}]}]
+            issues = review(self.plan | {"checks": checks})[1]
+            self.assertEqual(issues, [] if status == "pass" else ["Plan check 1: " + status])
+        with self.assertRaises(ValueError):
+            review(self.plan | {"checks": [{"status": "unexpected"}]})

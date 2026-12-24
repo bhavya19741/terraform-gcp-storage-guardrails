@@ -52,3 +52,5 @@ Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Dele
 The reviewer compares bucket retention periods in seconds. Removing or shortening an existing policy triggers review, as does nonempty uncertainty metadata. No minimum duration is imposed on new buckets.
 
 Soft deletion governs recovery after deletion. The reviewer flags explicit zero duration, a shorter or missing prior recovery window and nonempty uncertainty metadata. If neither state provides a policy, no recovery duration is assumed.
+
+If a plan includes `checks`, any aggregate `fail`, `error` or `unknown` status prompts review, even for checks outside storage. Only the index and status are printed. Omitted checks provide no extra assurance.

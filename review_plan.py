@@ -55,6 +55,14 @@ def review(plan):
 
     buckets = 0
     issues = []
+    checks = plan.get("checks", [])
+    if not isinstance(checks, list):
+        raise ValueError("Invalid checks")
+    for index, check in enumerate(checks, 1):
+        if not isinstance(check, dict) or check.get("status") not in ("pass", "fail", "error", "unknown"):
+            raise ValueError("Invalid check status")
+        if check["status"] != "pass":
+            issues.append(f"Plan check {index}: {check['status']}")
     drift = plan.get("resource_drift", [])
     if not isinstance(drift, list):
         raise ValueError("Invalid drift list")
