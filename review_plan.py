@@ -20,6 +20,18 @@ def policy_members(raw):
             yield member
 
 
+def retention_seconds(bucket):
+    blocks = bucket.get("retention_policy")
+    if blocks is None or blocks == []:
+        return 0
+    if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
+        raise ValueError("Invalid retention policy")
+    seconds = blocks[0].get("retention_period")
+    if type(seconds) is not int or seconds <= 0:
+        raise ValueError("Invalid retention period")
+    return seconds
+
+
 def review(plan):
     if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
@@ -103,6 +115,11 @@ def review(plan):
         unknown = change.get("after_unknown", {})
         if not isinstance(after, dict) or not isinstance(unknown, dict):
             raise ValueError("Invalid attributes")
+        before = change.get("before")
+        if before is not None and not isinstance(before, dict):
+            raise ValueError("Invalid prior bucket")
+        if unknown.get("retention_policy") or retention_seconds(after) < retention_seconds(before or {}):
+            issues.append(f"Bucket {buckets}: review reduced or unresolved retention")
         rules = after.get("lifecycle_rule", [])
         pending_rules = unknown.get("lifecycle_rule", False)
         if rules is None:

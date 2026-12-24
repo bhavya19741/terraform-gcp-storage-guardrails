@@ -48,3 +48,5 @@ An IAM membership list marked element by element needs one explicit false flag p
 The reviewer flags each `resource_drift` entry for a managed bucket or its IAM resources, even when the plan would restore the controls. Compare the actual change with the intended configuration. Drift alone does not prove public exposure.
 
 Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Delete` action may be intentional. Check age and version conditions before approval. Nonempty lifecycle uncertainty metadata also prompts review.
+
+The reviewer compares bucket retention periods in seconds. Removing or shortening an existing policy triggers review, as does nonempty uncertainty metadata. No minimum duration is imposed on new buckets.

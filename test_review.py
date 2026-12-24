@@ -162,3 +162,11 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(len(review(self.plan)[1]), count)
         self.change["after_unknown"] = {"lifecycle_rule": True}
         self.assertIn("unresolved lifecycle", review(self.plan)[1][0])
+
+    def test_retention_reduction(self):
+        self.change["before"] = {"retention_policy": [{"retention_period": 86400}]}
+        for seconds, expected in [(None, 1), (3600, 1), (86400, 0), (90000, 0)]:
+            self.change["after"]["retention_policy"] = [] if seconds is None else [{"retention_period": seconds}]
+            self.assertEqual(len(review(self.plan)[1]), expected)
+        self.change["after_unknown"] = {"retention_policy": True}
+        self.assertIn("retention", review(self.plan)[1][0])
