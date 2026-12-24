@@ -32,6 +32,18 @@ def retention_seconds(bucket):
     return seconds
 
 
+def recovery_seconds(bucket):
+    policy = bucket.get("soft_delete_policy")
+    if policy is None or policy == []:
+        return None
+    if not isinstance(policy, list) or len(policy) != 1 or not isinstance(policy[0], dict):
+        raise ValueError("Invalid soft delete policy")
+    duration = policy[0].get("retention_duration_seconds")
+    if type(duration) is not int or duration < 0:
+        raise ValueError("Invalid recovery duration")
+    return duration
+
+
 def review(plan):
     if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
@@ -120,6 +132,13 @@ def review(plan):
             raise ValueError("Invalid prior bucket")
         if unknown.get("retention_policy") or retention_seconds(after) < retention_seconds(before or {}):
             issues.append(f"Bucket {buckets}: review reduced or unresolved retention")
+        if unknown.get("soft_delete_policy"):
+            issues.append(f"Bucket {buckets}: unresolved soft delete policy")
+        else:
+            previous = recovery_seconds(before or {})
+            current = recovery_seconds(after)
+            if current == 0 or (previous and (current is None or current < previous)):
+                issues.append(f"Bucket {buckets}: verify soft delete recovery window")
         rules = after.get("lifecycle_rule", [])
         pending_rules = unknown.get("lifecycle_rule", False)
         if rules is None:

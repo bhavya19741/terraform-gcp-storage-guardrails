@@ -170,3 +170,12 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(len(review(self.plan)[1]), expected)
         self.change["after_unknown"] = {"retention_policy": True}
         self.assertIn("retention", review(self.plan)[1][0])
+
+    def test_soft_delete_window(self):
+        key = "soft_delete_policy"
+        self.change["before"] = {key: [{"retention_duration_seconds": 1209600}]}
+        for duration, count in [(0, 1), (604800, 1), (1209600, 0), (1814400, 0)]:
+            self.change["after"][key] = [{"retention_duration_seconds": duration}]
+            self.assertEqual(len(review(self.plan)[1]), count)
+        self.change["after"][key] = []
+        self.assertIn("soft delete", review(self.plan)[1][0])

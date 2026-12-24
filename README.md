@@ -50,3 +50,5 @@ The reviewer flags each `resource_drift` entry for a managed bucket or its IAM r
 Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Delete` action may be intentional. Check age and version conditions before approval. Nonempty lifecycle uncertainty metadata also prompts review.
 
 The reviewer compares bucket retention periods in seconds. Removing or shortening an existing policy triggers review, as does nonempty uncertainty metadata. No minimum duration is imposed on new buckets.
+
+Soft deletion governs recovery after deletion. The reviewer flags explicit zero duration, a shorter or missing prior recovery window and nonempty uncertainty metadata. If neither state provides a policy, no recovery duration is assumed.
