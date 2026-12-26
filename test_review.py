@@ -209,3 +209,11 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("wildcard", review(self.plan)[1][0])
         self.change["after_unknown"]["cors"][0]["origin"] = [True]
         self.assertIn("unresolved", review(self.plan)[1][0])
+
+    def test_recovery_case_cli(self):
+        run = subprocess.run([sys.executable, "review_plan.py"], capture_output=True,
+                             input=Path("examples/recovery.json").read_bytes())
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b"Issues: 2", run.stdout)
+        self.assertIn(b"wildcard CORS", run.stdout)
+        self.assertIn(b"retention", run.stdout)

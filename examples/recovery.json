@@ -1,0 +1,58 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "after": {
+          "public_access_prevention": "enforced",
+          "uniform_bucket_level_access": true,
+          "versioning": [
+            {
+              "enabled": true
+            }
+          ],
+          "force_destroy": false,
+          "cors": [
+            {
+              "origin": [
+                "*"
+              ],
+              "method": [
+                "GET"
+              ]
+            }
+          ],
+          "retention_policy": [
+            {
+              "retention_period": 3600
+            }
+          ]
+        },
+        "after_unknown": {
+          "cors": [
+            {
+              "origin": [
+                false
+              ],
+              "method": [
+                false
+              ]
+            }
+          ]
+        },
+        "before": {
+          "retention_policy": [
+            {
+              "retention_period": 86400
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

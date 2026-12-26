@@ -47,14 +47,18 @@ An IAM membership list marked element by element needs one explicit false flag p
 
 The reviewer flags each `resource_drift` entry for a managed bucket or its IAM resources, even when the plan would restore the controls. Compare the actual change with the intended configuration. Drift alone does not prove public exposure.
 
-Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Delete` action may be intentional. Check age and version conditions before approval. Nonempty lifecycle uncertainty metadata also prompts review.
+Object lifecycle deletion is reviewed even with `force_destroy = false`. A `Delete` action may be intentional. Check age and version conditions before approval.
 
-The reviewer compares bucket retention periods in seconds. Removing or shortening an existing policy triggers review, as does nonempty uncertainty metadata. No minimum duration is imposed on new buckets.
+The reviewer compares bucket retention periods in seconds. Removing or shortening an existing policy triggers review. No minimum duration is imposed on new buckets.
 
-Soft deletion governs recovery after deletion. The reviewer flags explicit zero duration, a shorter or missing prior recovery window and nonempty uncertainty metadata. If neither state provides a policy, no recovery duration is assumed.
+Soft deletion governs recovery after deletion. The reviewer flags explicit zero duration, a shorter or missing prior recovery window. If neither state provides a policy, no recovery duration is assumed.
 
 If a plan includes `checks`, any aggregate `fail`, `error` or `unknown` status prompts review, even for checks outside storage. Only the index and status are printed. Omitted checks provide no extra assurance.
 
-Review wildcard CORS origins against the applications that need browser access. A wildcard alone does not grant bucket IAM access. Nonempty CORS uncertainty metadata also triggers review.
+Review wildcard CORS origins against the applications that need browser access. A wildcard alone does not grant bucket IAM access.
 
 For CORS, retention, soft deletion and lifecycle rules, nested `after_unknown` containers with only false flags or empty objects permit review of the actual values. True or malformed leaf markers trigger review.
+
+### Reproduce a two-finding review
+
+Run `python review_plan.py < examples/recovery.json` in a POSIX shell. The synthetic update keeps public access prevention enforced but allows any CORS origin and cuts retention from one day to one hour. Expect two issues and exit 1. The nested false markers mean the origins are known.
