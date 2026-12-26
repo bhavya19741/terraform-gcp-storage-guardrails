@@ -44,6 +44,14 @@ def recovery_seconds(bucket):
     return duration
 
 
+def unresolved(marker):
+    if isinstance(marker, dict):
+        return any(unresolved(value) for value in marker.values())
+    if isinstance(marker, list):
+        return any(unresolved(value) for value in marker)
+    return marker is not False
+
+
 def review(plan):
     if not isinstance(plan, dict) or not isinstance(plan.get("format_version"), str) or not re.fullmatch(r"1\.[0-9]+", str(plan.get("format_version", ""))):
         raise ValueError("Unsupported plan")
@@ -139,7 +147,7 @@ def review(plan):
         if before is not None and not isinstance(before, dict):
             raise ValueError("Invalid prior bucket")
         cors = after.get("cors")
-        if unknown.get("cors"):
+        if unresolved(unknown.get("cors", False)):
             issues.append(f"Bucket {buckets}: unresolved CORS settings")
         elif cors is not None:
             if not isinstance(cors, list):
@@ -153,9 +161,9 @@ def review(plan):
                 if any(origin.strip() == "*" for origin in origins):
                     issues.append(f"Bucket {buckets}: wildcard CORS origin")
                     break
-        if unknown.get("retention_policy") or retention_seconds(after) < retention_seconds(before or {}):
+        if unresolved(unknown.get("retention_policy", False)) or retention_seconds(after) < retention_seconds(before or {}):
             issues.append(f"Bucket {buckets}: review reduced or unresolved retention")
-        if unknown.get("soft_delete_policy"):
+        if unresolved(unknown.get("soft_delete_policy", False)):
             issues.append(f"Bucket {buckets}: unresolved soft delete policy")
         else:
             previous = recovery_seconds(before or {})
@@ -166,7 +174,7 @@ def review(plan):
         pending_rules = unknown.get("lifecycle_rule", False)
         if rules is None:
             rules = []
-        if pending_rules:
+        if unresolved(pending_rules):
             issues.append(f"Bucket {buckets}: verify unresolved lifecycle rules")
         elif not isinstance(rules, list):
             raise ValueError("Invalid lifecycle rules")
@@ -209,7 +217,7 @@ def reject_constant(value):
 def main():
     try:
         count, findings = review(json.load(sys.stdin, object_pairs_hook=unique_fields, parse_constant=reject_constant))
-    except (ValueError, TypeError, KeyError, OSError):
+    except (ValueError, TypeError, KeyError, OSError, RecursionError):
         print("Cannot verify plan. Supply complete Terraform 1.x JSON with managed buckets.", file=sys.stderr)
         return 2
     print(f"Buckets checked: {count}. Issues: {len(findings)}.")

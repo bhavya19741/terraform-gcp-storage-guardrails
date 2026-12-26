@@ -197,3 +197,15 @@ class ReviewTests(unittest.TestCase):
             review(self.plan)
         self.change["after_unknown"] = {"cors": True}
         self.assertIn("unresolved CORS", review(self.plan)[1][0])
+
+    def test_nested_known_flags_do_not_mask_actual_actions(self):
+        self.change["after_unknown"] = {
+            "cors": [{"origin": [False]}], "retention_policy": [{}],
+            "soft_delete_policy": [{"retention_duration_seconds": False}],
+            "lifecycle_rule": [{"action": [{"type": False}]}]}
+        self.change["after"]["cors"] = [{"origin": ["https://example.org"]}]
+        self.assertEqual(review(self.plan)[1], [])
+        self.change["after"]["cors"][0]["origin"] = ["*"]
+        self.assertIn("wildcard", review(self.plan)[1][0])
+        self.change["after_unknown"]["cors"][0]["origin"] = [True]
+        self.assertIn("unresolved", review(self.plan)[1][0])
