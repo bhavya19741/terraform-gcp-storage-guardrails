@@ -54,3 +54,5 @@ The reviewer compares bucket retention periods in seconds. Removing or shortenin
 Soft deletion governs recovery after deletion. The reviewer flags explicit zero duration, a shorter or missing prior recovery window and nonempty uncertainty metadata. If neither state provides a policy, no recovery duration is assumed.
 
 If a plan includes `checks`, any aggregate `fail`, `error` or `unknown` status prompts review, even for checks outside storage. Only the index and status are printed. Omitted checks provide no extra assurance.
+
+Review wildcard CORS origins against the applications that need browser access. A wildcard alone does not grant bucket IAM access. Nonempty CORS uncertainty metadata also triggers review.

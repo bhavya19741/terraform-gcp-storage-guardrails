@@ -187,3 +187,13 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(issues, [] if status == "pass" else ["Plan check 1: " + status])
         with self.assertRaises(ValueError):
             review(self.plan | {"checks": [{"status": "unexpected"}]})
+
+    def test_cors_origin_review(self):
+        for origin, count in [(["https://example.org"], 0), (["*"], 1)]:
+            self.change["after"]["cors"] = [{"origin": origin, "method": ["GET"]}]
+            self.assertEqual(len(review(self.plan)[1]), count)
+        self.change["after"]["cors"] = [{"origin": "*"}]
+        with self.assertRaises(ValueError):
+            review(self.plan)
+        self.change["after_unknown"] = {"cors": True}
+        self.assertIn("unresolved CORS", review(self.plan)[1][0])

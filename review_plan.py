@@ -138,6 +138,21 @@ def review(plan):
         before = change.get("before")
         if before is not None and not isinstance(before, dict):
             raise ValueError("Invalid prior bucket")
+        cors = after.get("cors")
+        if unknown.get("cors"):
+            issues.append(f"Bucket {buckets}: unresolved CORS settings")
+        elif cors is not None:
+            if not isinstance(cors, list):
+                raise ValueError("Invalid CORS settings")
+            for rule in cors:
+                origins = rule.get("origin") if isinstance(rule, dict) else None
+                if not isinstance(origins, list) or not origins or not all(
+                    isinstance(origin, str) and origin.strip() for origin in origins
+                ):
+                    raise ValueError("Invalid CORS origins")
+                if any(origin.strip() == "*" for origin in origins):
+                    issues.append(f"Bucket {buckets}: wildcard CORS origin")
+                    break
         if unknown.get("retention_policy") or retention_seconds(after) < retention_seconds(before or {}):
             issues.append(f"Bucket {buckets}: review reduced or unresolved retention")
         if unknown.get("soft_delete_policy"):
